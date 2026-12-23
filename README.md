@@ -28,9 +28,21 @@ Error is the energy of the difference on unheard notes. The program sees only th
 | Jet City, gain 5 (a Soldano design) | Generated 3-stage preamp; the Soldano-style circuit came second at 8.9 % | 7.3 % |
 | Marshall JVM, OD2 red, with cabinet | Overdrive into a generated 4-stage preamp | 11 % |
 | Boss DS-1 | Nothing close, and it says so | 27 % |
-| Peavey 6505+, red channel | Nothing close, and it says so | 65 % |
 
-Clean to medium-gain amps work well. Modern high-gain amps do not yet.
+High-gain and crunch captures, tested again with the larger library of version 0.2.0:
+
+| Capture | What it found | Error |
+| --- | --- | --- |
+| Mesa Mark IV | Modern European lead preamp | 12 % |
+| Jet City, gain 6 | Generated 3-stage preamp | 13 % |
+| Marshall JVM, crunch orange | Generated 4-stage preamp | 13 % |
+| Marshall JVM, OD2 red, no cabinet | 5150-style lead preamp | 14 % |
+| Marshall JCM2000, lead 2, gain 6 | Modern European lead preamp | 14 % |
+| Splawn Pro Mod, 2nd gear | Modern European lead preamp | 19 % |
+| Peavey 5150 block letter | SLO-style lead preamp, a close relative | 20 % |
+| Peavey 6505+, red channel | Rectifier-style red channel, a relative (65 % before 0.2.0) | 23 % |
+
+Clean to medium-gain amps work well. High-gain amps now come out in the right family of sound, but at 12 to 23 % error the difference is still audible, and the design found is usually a relative rather than the amp itself.
 
 
 Captures: [pelennor2170/NAM_models](https://github.com/pelennor2170/NAM_models), used for testing only and not included here. These are single runs at a reduced search effort, not a statistical study.
