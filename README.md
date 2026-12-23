@@ -24,7 +24,14 @@ Error is the energy of the difference on unheard notes. The program sees only th
 | Fender Twin Reverb, normal bright | American blackface preamp | 0.05 % |
 | Ibanez TS9 | 808-style overdrive | 1.3 % |
 | Marshall JCM2000, crunch | High-gain lead preamp into 2x EL34 power amp | 3.3 % |
+| Vox AC15 | **Wrong amp:** a Dumble-style preamp that sounds close | 1.8 % |
+| Jet City, gain 5 (a Soldano design) | Generated 3-stage preamp; the Soldano-style circuit came second at 8.9 % | 7.3 % |
+| Marshall JVM, OD2 red, with cabinet | Overdrive into a generated 4-stage preamp | 11 % |
 | Boss DS-1 | Nothing close, and it says so | 27 % |
+| Peavey 6505+, red channel | Nothing close, and it says so | 65 % |
+
+Clean to medium-gain amps work well. Modern high-gain amps do not yet.
+
 
 Captures: [pelennor2170/NAM_models](https://github.com/pelennor2170/NAM_models), used for testing only and not included here. These are single runs at a reduced search effort, not a statistical study.
 
