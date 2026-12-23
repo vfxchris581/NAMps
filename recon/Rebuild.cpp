@@ -202,6 +202,8 @@ Outcome rebuild(const BlackBox& box, const Options& opt, Progress& pg) {
         { c.st = realise(c, c.best); Cand t = c; addFree(t); t.loss = 1e9; polish(t, G(k == 0 ? 6 : 4), kFinal); d.stages = realise(t, t.best); }
         const auto y = play(d.stages, probe.x, rate, kFinal); if (y.empty()) continue; d.fit = compare(y, target, probe, taps); const auto z = play(d.stages, chk.x, rate, kFinal); if (z.empty()) continue;
         { Match m = d.fit; const auto a = convolve(bright(z), m.fir), b = delayed(bright(chkTarget), kLead); m.esr = 0; m.parts.clear(); for (auto& s : chk.parts) { double e = 0; for (int i = s.first; i < s.second; ++i) { const double q = a[(size_t) i] - b[(size_t) i]; e += q * q; } m.parts.push_back(e / (energy(b, (size_t) s.first, (size_t) s.second) + 1e-12)); m.esr += m.parts.back() / (double) chk.parts.size(); } m.plain = compare(z, chkTarget, chk, taps).plain; d.check = m;
+          // A loose match loses level, because the filter only keeps what agrees. Play it as loud as the capture.
+          { const auto loud = convolve(z, m.fir); const double g = std::sqrt(energy(chkTarget) / (energy(loud) + 1e-30)); if (g > .25 && g < 4) for (auto& v : d.fit.fir) v *= g; }
           const size_t at = (size_t) chk.parts[0].first + 9600, len = 2880; const auto w = convolve(z, m.fir); d.wave.assign(w.begin() + (long) at, w.begin() + (long) (at + len)); out.wave.clear(); for (size_t i = at; i < at + len; ++i) out.wave.push_back((float) chkTarget[i - (size_t) kLead]); }
         for (auto& p : d.stages[0].parts) if (p.kind == Kind::Input) d.inputVolts = p.get("cal");
         for (auto& f : c.free) if (f.kind == 2) d.parts.push_back({ f.stage, f.uid, "", "", 0, f.ref, 0, 0 });

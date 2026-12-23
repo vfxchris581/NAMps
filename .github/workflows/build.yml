@@ -9,7 +9,7 @@ permissions:
   contents: write
 concurrency: { group: "${{ github.ref }}", cancel-in-progress: true }
 env:
-  VERSION: 0.2.0
+  VERSION: 0.2.1
   PLUGINVAL: https://github.com/Tracktion/pluginval/releases/download/v1.0.4
 jobs:
   engine:
@@ -44,6 +44,13 @@ jobs:
           Start-Process -Wait -FilePath (Get-ChildItem dist\*.exe).FullName -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES'
           if (-not (Test-Path 'C:\Program Files\NAMps\NAMps.exe')) { throw 'app was not installed' }
           if (-not (Test-Path 'C:\Program Files\Common Files\VST3\NAMps.vst3')) { throw 'plugin was not installed' }
+          # The installed app must open every kind of capture, not just the test program
+          $m = Get-ChildItem build\_deps\nam-src\example_models\*.nam | ForEach-Object { '"' + $_.FullName + '"' }
+          $p = Start-Process -Wait -PassThru -RedirectStandardOutput captures.txt -FilePath 'C:\Program Files\NAMps\NAMps.exe' -ArgumentList (@('--check-captures') + $m)
+          Get-Content captures.txt; if ($p.ExitCode) { throw 'the installed app cannot open some captures' }
+          if ((Select-String -Path captures.txt -Pattern '^ok').Count -lt 10) { throw 'the capture check did not run' }
+          python tools\check_vst3_captures.py (Get-ChildItem 'C:\Program Files\Common Files\VST3\NAMps.vst3' -Recurse -File -Filter *.vst3 | Select-Object -First 1).FullName
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         with: { name: NAMps-Windows, path: dist/*.exe, if-no-files-found: error }
   macos:
@@ -73,7 +80,9 @@ jobs:
           hdiutil attach -quiet -mountpoint /tmp/dmg dist/*.dmg; A=/tmp/dmg/NAMps.app/Contents
           plutil -p "$A/Info.plist" | grep '"CFBundleName" => "NAMps"'
           iconutil -c iconset "$A/Resources/Icon.icns" -o /tmp/i.iconset; ls /tmp/i.iconset; test "$(ls /tmp/i.iconset | wc -l)" -ge 10
-          "$A/MacOS/NAMps" & P=$!; sleep 8; kill -0 $P; kill $P; sleep 1; hdiutil detach -quiet /tmp/dmg
+          "$A/MacOS/NAMps" & P=$!; sleep 8; kill -0 $P; kill $P; sleep 1
+          "$A/MacOS/NAMps" --check-captures "$PWD"/build/_deps/nam-src/example_models/*.nam | tee captures.txt; test "$(grep -c '^ok' captures.txt)" -eq 15
+          python3 tools/check_vst3_captures.py /tmp/dmg/NAMps.vst3/Contents/MacOS/NAMps; hdiutil detach -quiet /tmp/dmg
       - name: Validate the VST3
         run: |
           curl -sSLo pv.zip "$PLUGINVAL/pluginval_macOS.zip" && unzip -q pv.zip
@@ -95,6 +104,8 @@ jobs:
           curl -sSLo pv.zip "$PLUGINVAL/pluginval_macOS.zip" && unzip -q pv.zip
           pluginval.app/Contents/MacOS/pluginval --strictness-level 8 --validate-in-process --skip-gui-tests --validate "/tmp/NAMps.vst3"
           "/tmp/NAMps.app/Contents/MacOS/NAMps" & P=$!; sleep 8; kill -0 $P; kill $P
+          git clone -q --depth 1 --branch v0.6.2 https://github.com/sdatkinson/NeuralAmpModelerCore.git /tmp/nam
+          "/tmp/NAMps.app/Contents/MacOS/NAMps" --check-captures /tmp/nam/example_models/*.nam | tee captures.txt; test "$(grep -c '^ok' captures.txt)" -eq 15
       - name: Engine tests on Apple Silicon
         run: cmake -B build -DGCL_BUILD_APP=OFF -DGCL_BUILD_REBUILD=OFF && cmake --build build --parallel && ctest --test-dir build --output-on-failure
   release:
