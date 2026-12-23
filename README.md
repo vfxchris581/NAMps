@@ -35,6 +35,12 @@ Clean to medium-gain amps work well. Modern high-gain amps do not yet.
 
 Captures: [pelennor2170/NAM_models](https://github.com/pelennor2170/NAM_models), used for testing only and not included here. These are single runs at a reduced search effort, not a statistical study.
 
+## The amps
+
+66 circuits, 25 of them new high-gain and crunch designs: Rectifier, SLO, 5150, Mark IIC+, Ecstasy, BE, DSL, plexi, JTM45, Silver Jubilee and tweed styles with matching power amps, plus 20 presets that pair them. [Where the values come from](docs/AMPS.md).
+
+![The preset list](docs/images/amps.png)
+
 ## State of the 14 stages
 
 | Stage | State |
@@ -43,7 +49,7 @@ Captures: [pelennor2170/NAM_models](https://github.com/pelennor2170/NAM_models),
 | 2 Audio analysis | Done |
 | 3 Circuit simulation | Done. Checked against ngspice, see [the engine](docs/Circuit-engine.md) |
 | 4 Tube and component database | Done for 20 tubes, 20 diodes and rectifiers, transistors, op-amps, transformers |
-| 5 Circuit discovery | Works for designs close to the 41 reference circuits or the six generated ones |
+| 5 Circuit discovery | Works for designs close to the 66 reference circuits or the six generated ones |
 | 6, 7 Amp generation and its controls | Done |
 | 8 Schematic editor | Done |
 | 9 Capture against rebuilt amp | Level-matched A/B, response, harmonics, level curve, waveform and error |
@@ -54,7 +60,7 @@ Captures: [pelennor2170/NAM_models](https://github.com/pelennor2170/NAM_models),
 
 ## Not there yet
 
-- No reference circuits for Mesa/Boogie Mark or Rectifier, Peavey 5150/6505, EVH, Bogner or Friedman. Captures of these can only be matched to their relatives.
+- No circuits for the EVH 5150III, Diezel, ENGL or Marshall JVM: no usable public values were found.
 - The search does not rewire a circuit by itself; it chooses among designs and adjusts them.
 - Sag is not separated from other slow effects, and tube types inside a design are not swapped automatically.
 - One capture holds one knob setting. Turning a knob on the rebuilt amp follows the circuit, not the original amp's behaviour.

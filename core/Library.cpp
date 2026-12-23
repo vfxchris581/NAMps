@@ -96,9 +96,9 @@ Circuit topboost() {
     b.stack(40, "cf", "to", 56e-12, 100e3, 22e-9, 22e-9, 1e6, 1e6, 10e3, false, .6, .4); b.R(1e6, 60, 20, 1, "to", "0"); b.out(64, 18, "to", 20); return b.done();
 }
 // Long-tailed-pair push-pull output stage.
-Circuit pushPull(const char* name, const char* notes, const char* pi, const char* tube, int perSide, double bplus, double bias, double tail, double rk, double rp1, double rp2, double cc, double raa, double zs, double watts, double nfb, double pres, double rkOut, bool cut, double piDrop) {
+Circuit pushPull(const char* name, const char* notes, const char* pi, const char* tube, int perSide, double bplus, double bias, double tail, double rk, double rp1, double rp2, double cc, double raa, double zs, double watts, double nfb, double pres, double rkOut, bool cut, double piDrop, double reso = 0, double supplyOhms = 60) {
     B b(name, notes);
-    b.V(bplus, 60, 4, 2, "HT"); b.C(50e-6, 10, 2, 1, "HT", "0"); b.put(Kind::Inductor, "Choke", "", 14, 2, 0, { "HT", "SC" }, { { "value", 5 }, { "dcr", 120 } }); b.C(50e-6, 20, 2, 1, "SC", "0"); b.R(piDrop, 23, 2, 0, "SC", "B1"); b.C(22e-6, 29, 2, 1, "B1", "0");
+    b.V(bplus, supplyOhms, 4, 2, "HT"); b.C(50e-6, 10, 2, 1, "HT", "0"); b.put(Kind::Inductor, "Choke", "", 14, 2, 0, { "HT", "SC" }, { { "value", 5 }, { "dcr", 120 } }); b.C(50e-6, 20, 2, 1, "SC", "0"); b.R(piDrop, 23, 2, 0, "SC", "B1"); b.C(22e-6, 29, 2, 1, "B1", "0");
     b.in(0, 18, "in", 1000); b.pot("Volume", 1e6, .8, "Audio", 4, 24, 3, "0", "vi", "in"); b.C(22e-9, 8, 18, 0, "vi", "g1"); b.R(1e6, 13, 20, 1, "g1", "T");
     b.tri(pi, 16, 18, "a1", "g1", "k"); b.tri(pi, 16, 30, "a2", "g2", "k"); b.R(rk, 20, 21, 1, "k", "T"); b.R(tail, 20, 34, 1, "T", nfb > 0 ? "N" : "0"); b.R(1e6, 13, 26, 1, "T", "g2"); b.C(100e-9, 11, 32, 1, "g2", nfb > 0 ? "N" : "0");
     b.R(rp1, 18, 10, 1, "B1", "a1"); b.R(rp2, 26, 10, 1, "B1", "a2");
@@ -110,7 +110,7 @@ Circuit pushPull(const char* name, const char* notes, const char* pi, const char
     if (rkOut > 0) { b.R(rkOut, 48, 35, 1, "KO", "0"); b.C(250e-6, 52, 35, 1, "KO", "0"); }
     b.put(Kind::OutputTransformer, "", "", 58, 18, 0, { "o1", "HT", "o2", "sp", "0" }, { { "zp", raa }, { "zs", zs }, { "satp", watts }, { "satf", 45 } });
     b.put(Kind::Speaker, "Speaker", "", 68, 18, 0, { "sp", "0" }, { { "z", zs } });
-    if (nfb > 0) { b.R(nfb, 58, 40, 2, "sp", "N"); if (pres > 0) { b.pot("Presence", pres, .5, "Linear", 24, 44, 3, "0", "pw", "N"); b.C(100e-9, 28, 42, 0, "pw", "0"); } else b.R(47, 24, 40, 1, "N", "0"); }
+    if (nfb > 0) { b.R(nfb, 58, 40, 2, "sp", reso > 0 ? "RE" : "N"); if (reso > 0) { b.pot("Resonance", reso, .4, "Linear", 46, 44, 1, "RE", "N", "N"); b.C(4.7e-9, 46, 38, 0, "N", "RE"); } if (pres > 0) { b.pot("Presence", pres, .5, "Linear", 24, 44, 3, "0", "pw", "N"); b.C(100e-9, 28, 42, 0, "pw", "0"); } else b.R(47, 24, 40, 1, "N", "0"); }
     b.out(72, 14, "sp", std::sqrt(watts * zs) * 1.6); return b.done();
 }
 Circuit plexi50() { return pushPull("British 50 W power amp (2x EL34)", "Fixed-bias class AB push-pull in the style of the 50 W Marshall output stage: 12AX7 long-tailed pair, global feedback with presence, reactive speaker load, supply sag from the source resistance and filter caps.", "12AX7", "EL34", 1, 450, 40, 10e3, 470, 82e3, 100e3, 22e-9, 3400, 16, 50, 100e3, 5e3, 0, false, 10e3); }
@@ -324,6 +324,7 @@ Circuit dumble() {
     b.R(47e3, 76, 40, 0, "cl", "ca"); b.put(Kind::SwitchDT, "Overdrive on", "", 112, 26, 2, { "sw", "ca", "od" }, { { "pos", 1 } }); b.pot("Master", 1e6, .5, "Audio", 118, 32, 3, "0", "out", "sw"); b.out(124, 30, "out", 20); return b.done();
 }
 Circuit dumblePower() { return pushPull("American boutique 100 W power amp (Dumble-style)", "Four 6L6 tubes, 12AX7 phase inverter and firm feedback with presence: touch-sensitive and tight. In the style of the Dumble Overdrive Special.", "12AX7", "6L6", 2, 470, 45, 10e3, 470, 91e3, 100e3, 47e-9, 2000, 8, 100, 27e3, 5e3, 0, false, 10e3); }
+#include "LibraryAmps.inc"
 } // namespace
 
 const std::vector<LibraryEntry>& library() {
@@ -333,6 +334,9 @@ const std::vector<LibraryEntry>& library() {
         { "Preamps", "British hi-fi preamp (Hiwatt-style)", hiwatt }, { "Preamps", "British F.A.C. preamp (Orange-style)", orange }, { "Preamps", "American boutique lead preamp (Dumble-style)", dumble },
         { "Power amps", "British hi-fi 100 W power amp (Hiwatt-style)", hiwattPower }, { "Power amps", "British 120 W power amp (Orange-style)", orangePower }, { "Power amps", "American boutique 100 W power amp (Dumble-style)", dumblePower },
         { "Power amps", "British 50 W power amp (2x EL34)", plexi50 }, { "Power amps", "American 100 W power amp (4x 6L6)", rect100 }, { "Power amps", "American 22 W power amp (2x 6V6)", deluxe22 }, { "Power amps", "British class A-style power amp (4x EL84)", ac30 },
+        { "High-gain preamps", "American rectifier preamp, red channel (Dual Rectifier-style)", [] { return rectifier(true); } }, { "High-gain preamps", "American rectifier preamp, orange channel (Dual Rectifier-style)", [] { return rectifier(false); } }, { "High-gain preamps", "American super lead preamp (SLO-style)", sloLead }, { "High-gain preamps", "American block-letter lead preamp (5150-style)", [] { return blockLetter(true); } }, { "High-gain preamps", "American block-letter rhythm preamp (5150-style)", [] { return blockLetter(false); } }, { "High-gain preamps", "American cascading lead preamp (Mark IIC+-style)", markLead }, { "High-gain preamps", "European tight lead preamp (Ecstasy-style)", ecstasy }, { "High-gain preamps", "Hot-rodded British preamp, extra gain stage (BE-style)", hotRod }, { "High-gain preamps", "Hot-rodded British preamp, clipping master (Jose-style)", clippedMaster }, { "High-gain preamps", "British two-stage lead preamp (DSL Ultra-style)", dualLead }, { "High-gain preamps", "Modern European lead preamp", european }, { "High-gain preamps", "Modern tight metal preamp", tightMetal },
+        { "Crunch preamps", "American crunch preamp (SLO-style)", sloCrunch }, { "Crunch preamps", "British early crunch preamp (JTM45-style)", jtm45 }, { "Crunch preamps", "British plexi preamp, bright channel (Super Lead-style)", [] { return plexi(false); } }, { "Crunch preamps", "British plexi preamp, jumpered channels (Super Lead-style)", [] { return plexi(true); } }, { "Crunch preamps", "British diode-clipped lead preamp (Silver Jubilee-style)", jubilee }, { "Crunch preamps", "American tweed crunch preamp (5E3-style)", tweed },
+        { "Power amps", "British 100 W power amp (4x EL34)", superLead100 }, { "Power amps", "American 100 W power amp without feedback (Rectifier Modern-style)", rectModern }, { "Power amps", "American 100 W power amp with tube-rectifier sag (Rectifier Vintage-style)", rectVintage }, { "Power amps", "American 120 watt power amp, cold bias (5150-style)", blockPower }, { "Power amps", "British 100 watt power amp with resonance (BE-style)", resonantBritish }, { "Power amps", "British 35 watt power amp (2x KT66)", kt66 }, { "Power amps", "British 18 watt power amp (2x EL84)", el84pair },
         { "Complete amps", "Single-ended 5 W amp (6V6)", [] { return champ(false); } }, { "Complete amps", "Single-ended 5 W amp with 5Y3 mains supply", [] { return champ(true); } },
         { "Pedals: drive and fuzz", "Green overdrive (808-style)", screamer }, { "Pedals: drive and fuzz", "Transparent overdrive (Klon-style)", klon }, { "Pedals: drive and fuzz", "Low-gain blues drive (Bluesbreaker-style)", bluesbreaker }, { "Pedals: drive and fuzz", "Orange distortion (DS-1-style)", ds1 }, { "Pedals: drive and fuzz", "Black distortion (RAT-style)", rat }, { "Pedals: drive and fuzz", "Yellow distortion (MXR-style)", distPlus }, { "Pedals: drive and fuzz", "Two-transistor fuzz (Fuzz Face-style)", fuzz }, { "Pedals: drive and fuzz", "Four-transistor sustain fuzz (Big Muff-style)", muff },
         { "Pedals: boost and utility", "Germanium treble booster (Rangemaster-style)", ranger }, { "Pedals: boost and utility", "MOSFET clean boost", mosBoost }, { "Pedals: boost and utility", "Line buffer", bufferPedal }, { "Pedals: boost and utility", "Studio compressor (Dyna Comp-style)", dyna }, { "Pedals: boost and utility", "Optical noise gate", gate },
@@ -348,7 +352,7 @@ Circuit cascadePreamp(const CascadeSpec& q) {
     b.V(310, 1000, 4, 8, "B1"); b.C(47e-6, 8, 8, 1, "B1", "0"); b.in(0, 20, "in"); b.R(1e6, 2, 20, 1, "in", "0"); b.R(68e3, 4, 20, 0, "in", "g1");
     int x = 10; std::string plate;
     for (int k = 1; k <= q.stages; ++k) { const auto n = std::to_string(k); plate = "p" + n; const bool cold = k == q.cold;
-        b.stage("12AX7", x, "g" + n, plate, "k" + n, "B1", k == 1 && q.stack == 2 ? 220e3 : 100e3, cold ? 15e3 : 1.8e3, cold ? 0 : 1e-6);
+        b.stage("12AX7", x, "g" + n, plate, "k" + n, "B1", k == 1 && q.stack == 2 ? 220e3 : 100e3, cold ? 15e3 : 1.8e3, cold ? 0 : 1e-6); if (cold) b.C(470e-12, x + 5, 12, 1, "B1", plate);
         if (k == q.stages) break; const auto m = std::to_string(k + 1);
         if (k == 1) { b.C(22e-9, x + 4, 18, 0, plate, "v1"); b.pot("Gain", 1e6, .6, "Audio", x + 10, 24, 3, "0", "g2", "v1"); b.C(470e-12, x + 10, 16, 0, "v1", "g2"); x += 16; }
         else { b.C(22e-9, x + 4, 18, 0, plate, "x" + n); b.R(470e3, x + 9, 18, 0, "x" + n, "g" + m); b.R(470e3, x + 13, 22, 1, "g" + m, "0"); x += 18; } }

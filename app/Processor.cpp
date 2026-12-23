@@ -114,7 +114,7 @@ int Processor::addCircuit(gcl::Circuit c, const std::string& category, const Str
     const auto o = model.chain(); int firstAmp = -1, firstPower = -1, lastCircuit = -1, cabPos = 0; for (int i = 0; i < (int) o.size(); ++i) { if (o[(size_t) i] == kCabItem) cabPos = i; if (o[(size_t) i] >= 100) continue; auto& q = model.blocks[(size_t) o[(size_t) i]].circuit; lastCircuit = i; if (! isLow(q) && firstAmp < 0) firstAmp = i; if (hasSpeaker(q) && firstPower < 0) firstPower = i; }
     const bool time = category.find("delay") != std::string::npos || category.find("modulation") != std::string::npos; int at = lastCircuit + 1;
     if (category.rfind("Pedals", 0) == 0) at = ! time ? (firstAmp >= 0 ? firstAmp : lastCircuit + 1) : firstPower > firstAmp ? firstPower : firstAmp >= 0 && firstPower >= 0 ? cabPos + 1 : lastCircuit + 1;   // drives in front, time effects between preamp and power amp or after the cabinet
-    else if (category == "Preamps" && firstPower >= 0) at = firstPower;
+    else if (category.find("reamps") != std::string::npos && firstPower >= 0) at = firstPower;
     const bool firstRealAmp = category.rfind("Pedals", 0) != 0 && firstAmp < 0 && ! model.cabOn && ! model.ir[0].on && ! model.ir[1].on;
     int id = -1; edit([&](Rig& r) { if (firstRealAmp) r.cabOn = true; /* an amp needs a speaker */ id = r.insert({ std::move(c), true, -1, guide, guide.isNotEmpty() }, at); }); return id;
 }

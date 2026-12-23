@@ -42,7 +42,7 @@ struct Design {
     double inputVolts = 1; std::vector<PartReport> parts;
     Profile profile; std::vector<float> wave;                            // measured exactly like the capture; wave: 60 ms of an unheard passage
 };
-struct Options { bool amps = true, pedals = false, generated = true, powerAmps = true, boosts = true; double effort = 1; int threads = 0; };
+struct Options { bool amps = true, pedals = false, generated = true, powerAmps = true, boosts = true; double effort = 1; int threads = 0; std::string only; };      // only: consider just the designs whose name contains this
 struct Progress { std::atomic<float> done { 0 }; std::atomic<bool> cancel { false }; std::function<void(const std::string&)> say; };
 struct Outcome { std::vector<Design> designs; Profile profile; double lead = 0; std::string verdict, error; std::vector<float> wave; long evaluations = 0; double seconds = 0; };
 Outcome rebuild(const BlackBox&, const Options&, Progress&);

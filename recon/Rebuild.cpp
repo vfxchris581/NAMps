@@ -161,14 +161,21 @@ Outcome rebuild(const BlackBox& box, const Options& opt, Progress& pg) {
     // Round 1: every design, knobs and level only
     std::vector<Runner> pool; unsigned seed = 1; auto enter = [&](Circuit c, const std::string& basis) { Cand k; k.name = c.name; k.basis = basis; k.st = { std::move(c) }; addFree(k); if (! k.free.empty()) pool.push_back(seat(std::move(k), .3, seed++)); };
     std::vector<Circuit> power, boost;
-    for (auto& l : library()) { if (l.category == "Power amps" && l.name.find("-style)") == l.name.npos) power.push_back(l.make()); if (l.name.find("808") != l.name.npos) boost.push_back(l.make());
-        if (opt.amps && (l.category == "Preamps" || (l.category == "Complete amps" && l.name.find("mains") == l.name.npos))) enter(l.make(), "reference circuit");
+    for (auto& l : library()) { for (const char* n : { "(2x EL34)", "(4x 6L6)", "(2x 6V6)", "(4x EL84)", "without feedback" }) if (l.category == "Power amps" && l.name.find(n) != l.name.npos) power.push_back(l.make()); if (l.name.find("808") != l.name.npos) boost.push_back(l.make());
+        if (opt.amps && (l.category.find("reamps") != std::string::npos || (l.category == "Complete amps" && l.name.find("mains") == l.name.npos))) enter(l.make(), "reference circuit");
         if (opt.pedals && l.category == "Pedals: drive and fuzz") enter(l.make(), "reference circuit"); }
     if (opt.amps && opt.generated) for (auto s : { CascadeSpec { 2, 0, false, 1 }, { 2, 0, true, 0 }, { 3, 0, true, 0 }, { 3, 3, true, 2 }, { 4, 2, true, 2 }, { 4, 0, true, 1 } }) enter(cascadePreamp(s), "general design rules");
+    if (! opt.only.empty()) std::erase_if(pool, [&](auto& r) { return r.c.name.find(opt.only) == std::string::npos; });
     if (pool.empty()) { out.error = "Nothing to compare with."; return out; }
-    int step = 0; const int start = (int) pool.size(); for (auto& r : pool) { if (pg.cancel) break; say("Trying " + r.c.name); advance(r, G(5), kSearch); polish(r.c, G(2), kSearch); pg.done = .02f + .25f * (float) ++step / (float) start; }
+    // High-gain circuits have many false valleys, so every design first gets a spread of random settings, in both input
+    // polarities. The best of them decides who goes on, and where each search starts.
+    { say("First look at " + std::to_string(pool.size()) + " designs"); std::mt19937 rng(5); std::uniform_real_distribution<double> uni(0, 1); int k = 0; const int looks = std::max(12, (int) std::lround(24 * ef));
+      for (auto& r : pool) { if (pg.cancel) break; for (int side = 0; side < 2; ++side) { Cand t = r.c; t.flip = side ? -1 : 1; std::vector<std::vector<double>> xs; for (int i = 0; i < looks / 2; ++i) { auto u = t.best; for (size_t q = 0; q < u.size(); ++q) u[q] = t.free[q].kind == 0 ? .25 + .7 * uni(rng) : .08 + .88 * uni(rng); xs.push_back(u); } t.loss = 1e9; evaluate(t, xs, kSearch); if (t.loss < r.c.loss) r.c = t; }
+          r.s = std::make_unique<Cma>(r.c.best, .18, r.s->lam, seed++); pg.done = .02f + .1f * (float) ++k / (float) pool.size(); }
+      rank(pool); const size_t go = (size_t) std::max(7, (int) std::lround(9 * ef)); if (pool.size() > go) pool.resize(go); }
+    int step = 0; const int start = (int) pool.size(); for (auto& r : pool) { if (pg.cancel) break; say("Trying " + r.c.name); advance(r, G(5), kSearch); polish(r.c, G(2), kSearch); pg.done = .12f + .15f * (float) ++step / (float) start; }
     rank(pool); auto keep = [&](size_t n) { if (pool.size() > n) pool.resize(n); }; { const double lim = 3 * pool[0].c.loss + .02; while (pool.size() > 2 && pool.back().c.loss > lim) pool.pop_back(); } keep(5);
-    say("Best designs so far: " + pool[0].c.name); for (auto& r : pool) { { Cand t = r.c; t.flip = -t.flip; t.loss = 1e9; evaluate(t, { t.best }, kSearch); if (t.loss < .95 * r.c.loss) r.c = t; } r.s = std::make_unique<Cma>(r.c.best, .15, r.s->lam, seed++); advance(r, G(3), kSearch); polish(r.c, G(3), kSearch); } rank(pool); pg.done = .42f;
+    say("Best designs so far: " + pool[0].c.name); for (auto& r : pool) { r.s = std::make_unique<Cma>(r.c.best, .15, r.s->lam, seed++); advance(r, G(3), kSearch); polish(r.c, G(3), kSearch); } rank(pool); pg.done = .42f;
 
     // Round 2: does a power amp or a boost in front explain it better?
     auto extend = [&](const std::vector<Circuit>& extra, bool front, int gens, size_t bases) { std::vector<Runner> add; const size_t nb = std::min(bases, pool.size()); size_t k = 0;
@@ -214,7 +221,7 @@ Outcome rebuild(const BlackBox& box, const Options& opt, Progress& pg) {
             d.parts = ps; }
     for (size_t i = 1; i < out.designs.size(); ++i) out.designs[i].parts.clear();
     const double b = out.designs[0].check.esr; out.lead = out.designs.size() > 1 ? 1 - worth(b, out.designs[0].stages.size()) / worth(out.designs[1].check.esr, out.designs[1].stages.size()) : 1;
-    out.verdict = b > .25 ? "No close match: treat this circuit as a starting point only" : out.lead > .3 ? "This design fits clearly better than the alternatives" : out.lead > .1 ? "This design fits somewhat better than the alternatives" : "The alternatives fit about as well: the sound does not settle which circuit it was";
+    out.verdict = b > .25 ? "No close match: treat this circuit as a starting point only" : b > .1 ? "The closest design found, but you will hear a difference" : out.lead > .3 ? "This design fits clearly better than the alternatives" : out.lead > .1 ? "This design fits somewhat better than the alternatives" : "The alternatives fit about as well: the sound does not settle which circuit it was";
     out.evaluations = evals; out.seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count(); pg.done = 1; say("Done"); return out;
 }
 

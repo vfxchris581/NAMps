@@ -3,11 +3,11 @@
 Usage: compare_spice.py <gcl_cli>.  Fails when any circuit is outside tolerance."""
 import subprocess, sys, re, os, tempfile
 import numpy as np
-cli=sys.argv[1]; run=lambda *a: subprocess.run([cli,*map(str,a)],capture_output=True,text=True,check=True).stdout
+cli=sys.argv[1]; only=sys.argv[2] if len(sys.argv)>2 else ''; run=lambda *a: subprocess.run([cli,*map(str,a)],capture_output=True,text=True,check=True).stdout
 bad=0; print(f"{'circuit':46s} {'DC max err':>11s} {'AC max err':>11s} {'waveform err':>12s} {'level':>8s}")
 for line in run('list').splitlines():
     idx,cat,name=line.split('\t')
-    if idx=="0" or "mains" in name or any(w in name for w in ("phaser",)): continue   # no DC start to compare: cold mains supply; free-running LFO
+    if only not in name or idx=="0" or "mains" in name or any(w in name for w in ("phaser",)): continue   # no DC start to compare: cold mains supply; free-running LFO
     f0=1000; pk=8.0 if cat=='Power amps' else 0.1; T=0.02
     sp=run('spice',idx).replace('{vpk}',str(pk)).replace('{freq}',str(f0)).replace('fl','fx')
     if 'UNSUPPORTED' in sp: print(f'{name:46s} (clocked chip or photocell: covered by the function tests instead)'); continue
@@ -30,7 +30,7 @@ quit
 .endc
 .end
 """
-        for tol in ('reltol=1e-6 abstol=1e-13 vntol=1e-8','reltol=1e-5 abstol=1e-9 vntol=1e-6'):   # ngspice can stall at the tight setting
+        for tol in ('reltol=1e-6 abstol=1e-13 vntol=1e-8','reltol=1e-5 abstol=1e-9 vntol=1e-6','reltol=1e-4 abstol=1e-9 vntol=1e-6'):   # ngspice can stall at the tight setting
             open(d+'/c.cir','w').write(deck.replace('reltol=1e-6 abstol=1e-13 vntol=1e-8',tol)); r=subprocess.run(['ngspice','-b',d+'/c.cir'],capture_output=True,text=True)
             try: tr=np.loadtxt(d+'/tr')
             except Exception: continue
